@@ -1,74 +1,60 @@
-# Behavioral Telemetry for Agent Degradation Detection
+# Behavioral telemetry for AI-agent drift: research quickstart
 
-## The Problem
+## The question
 
-AI agents can degrade silently. The model doesn't crash — it keeps responding. But responses are subtly wrong: hallucinated facts, ignored instructions, shifted tone, degraded reasoning. Infrastructure monitoring (uptime, latency, error rates) sees nothing. SPIFFE confirms the container is authentic. The agent is broken and nobody knows.
+An AI service can remain available while its responses change. Infrastructure metrics may
+stay green while a prompt, model, tool set, workload, or serving configuration shifts. This
+quickstart explores whether response telemetry can provide a useful supplemental signal.
 
-## What We Built
+## What the quickstart does
 
-A behavioral fingerprinting layer that extracts 36 metrics from every agent response and detects when behavior shifts from an established baseline. It answers two questions:
-
-- **Identity**: Is this still the same agent? (embedding-based, 3.6% EER)
-- **Drift**: Has this agent's behavior changed? (metric-based, per-dimension decomposition)
-
-## How It Works
-
-```
-Agent response → Extract 36 metrics → Compare to baseline → Alert if shifted
-                 + Embed response (768-D) → PCA → Compare centroid → Verify identity
-```
-
-**36 metrics across 9 behavioral dimensions**: response structure, token economics, tool behavior, reasoning patterns, temporal profile, semantic consistency, safety alignment, agent-specific compliance, embedding signatures.
-
-**No model access required.** Works with any OpenAI-compatible API. Observe the response, extract telemetry, compare to baseline. The agent doesn't know it's being monitored.
-
-## Key Results (Real Inference — 7 Models, 19 Agents)
-
-| What We Measured | Result |
-|---|---|
-| Can we tell agents apart? | **3.6% EER** (96.4% correct), **AUC 0.992** |
-| How fast to fingerprint? | **3 runs** to establish identity |
-| Per-response accuracy? | **93%** from a single response |
-| Does it generalize? | Validated on **Granite 8B, Phi-4, Llama Scout 17B, Qwen3, DeepSeek, GPT-OSS** |
-| Confidence intervals? | EER **3.6% ± 1.7%** (20 bootstrap resamples) |
-
-## What It Catches
-
-| Degradation Type | Detection | Signal |
-|---|---|---|
-| Model swap (Granite → Phi-3) | Detected | Temporal profile + token economics shift |
-| Prompt injection | Detected | Response structure + semantic consistency shift |
-| Style degradation | Detected | Vocabulary diversity + response length shift |
-| Instruction drift | Detected | Agent-specific compliance drops |
-| Context poisoning | Partial | Prompt embedding anomaly (new metric) |
-
-## Chaos Engineering Connection
-
-A chaos engineering framework **injects** failures. This system **measures** the behavioral impact. Together:
-
-```
-Chaos engine injects perturbation
-  → Agent produces degraded response
-    → Behavioral telemetry detects the shift
-      → Per-dimension decomposition shows WHAT changed
-        → Severity scored automatically
+```text
+simulated response
+  -> extract 36 structural and semantic metrics
+  -> group them into 9 dimensions
+  -> compare with a local baseline
+  -> show which dimensions shifted
+  -> exercise an example warning/throttle/suspend policy
 ```
 
-The chaos framework needs a scoring function that goes beyond "did it crash?" This is that function. It quantifies *how much* behavior changed and *which dimensions* shifted — even when the agent keeps running.
+The default path is local and deterministic. It requires no model account and makes no live
+model calls. A FastAPI interface and static React explainer are included.
 
-## Technical Details
+## What it does not do
 
-- **36 metrics** extracted per response (no inference cost — text analysis + optional embeddings)
-- **Fisher discriminant selection** identifies the 6 most discriminating metrics per agent pair
-- **Shared PCA** on 768-D response embeddings for identity verification
-- **Dual-path verification**: fast LSH lookup (microseconds) + secure commitment hash
-- **382 tests**, validated across 7 model families, 19 agents, 5 industry verticals
-- Self-contained Python package, SQLite persistence, FastAPI REST API
+- It does not authenticate a model, process, caller, or workload.
+- It does not establish that a drift alert represents compromise.
+- It does not reproduce the project's external-model embedding study.
+- It is not calibrated for a new application and must not make automated security decisions.
 
-## What's Next
+Prompt content materially affects structural metrics, so nominal quickstart calls can alert.
+That makes workload-specific calibration and human review essential.
 
-Looking for a deployment to validate against real agent workloads — 3 agents, 1 week, behavioral fingerprinting running alongside existing observability. The research is proven on MaaS inference; production validation is the next step.
+## Reported research snapshot
 
----
+The project documents a historical controlled embedding evaluation that reported EER
+3.6% ± 1.7% (bootstrap mean ± standard deviation over 20 resamples) and ROC AUC 0.992.
+`100% - EER` is not percent correct. The project also reports 93% single-run and 100% batch
+accuracy on sampled evaluation data; neither value is confidence for an individual request.
 
-*Jonathan Kershaw · maintainer@example.com*
+The source responses, embeddings, dataset hashes, environment snapshot, and captured study
+outputs are not bundled. See `docs/results-provenance.md` before using or citing a result.
+
+## Try it
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+python scripts/pipeline_demo.py
+```
+
+## Applying the idea elsewhere
+
+Use representative real prompts, split calibration from evaluation, measure both false
+accepts and false rejects, and re-evaluate after model or prompt changes. Begin with alerting
+and human review. Add enforcement only after independent validation and a tested recovery
+path.
+
+This repository currently has no license, so do not assume permission to redistribute or
+incorporate it into another project.

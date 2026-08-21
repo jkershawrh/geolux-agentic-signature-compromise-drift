@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { RadarChart } from './RadarChart';
 import { MetricGrid } from './MetricGrid';
@@ -28,7 +27,7 @@ export function Act1Fingerprint() {
   const scaledRuns = scaleRunDimensions(support.per_run_dimensions);
 
   // Build metric dots: map each metric to its dimension axis
-  const metricDots = useMemo(() => {
+  const metricDots = (() => {
     const dots: { dimIndex: number; value: number }[] = [];
     let offset = 0;
     for (let d = 0; d < dimensionSizes.length; d++) {
@@ -42,7 +41,7 @@ export function Act1Fingerprint() {
       offset += dimensionSizes[d];
     }
     return dots;
-  }, []);
+  })();
 
   return (
     <div
@@ -113,9 +112,9 @@ export function Act1Fingerprint() {
         }}
       >
         {[
-          `Every agent develops a unique behavioral fingerprint across ${dimensionLabels.length} dimensions.`,
-          `These dimensions capture how an agent structures responses, uses tokens, and reasons through problems.`,
-          `${metricNames.length} individual metrics are extracted per interaction, then projected into a dense embedding.`,
+          `This sample profile groups observed response features into ${dimensionLabels.length} dimensions.`,
+          `The dimensions describe response structure, token use, tools, timing, and other measured features.`,
+          `${metricNames.length} structural metrics are extracted per interaction; their stability depends on the prompt and workload.`,
         ].map((text, i) => (
           <motion.p
             key={i}

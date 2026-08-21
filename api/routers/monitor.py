@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from api.dependencies import get_pipeline, get_repo
 from db.repository import Repository
@@ -14,12 +14,12 @@ router = APIRouter()
 
 
 class CheckRequest(BaseModel):
-    prompt: str
-    response_text: str
-    model_id: str = "default"
-    input_tokens: int = 0
-    output_tokens: int = 0
-    latency_ms: int = 0
+    prompt: str = Field(min_length=1, max_length=100_000)
+    response_text: str = Field(min_length=1, max_length=250_000)
+    model_id: str = Field(default="default", min_length=1, max_length=200)
+    input_tokens: int = Field(default=0, ge=0, le=10_000_000)
+    output_tokens: int = Field(default=0, ge=0, le=10_000_000)
+    latency_ms: int = Field(default=0, ge=0, le=86_400_000)
 
 
 class CheckResponse(BaseModel):

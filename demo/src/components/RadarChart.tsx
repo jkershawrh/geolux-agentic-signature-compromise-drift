@@ -57,7 +57,8 @@ export function RadarChart({
           const a = startAngle + (i % n) * angleStep;
           const x = cx + Math.cos(a) * maxR * ring;
           const y = cy + Math.sin(a) * maxR * ring;
-          i === 0 ? ctx!.moveTo(x, y) : ctx!.lineTo(x, y);
+          if (i === 0) ctx!.moveTo(x, y);
+          else ctx!.lineTo(x, y);
         }
         ctx!.closePath();
         ctx!.strokeStyle = 'rgba(255, 255, 255, 0.08)';
@@ -109,7 +110,8 @@ export function RadarChart({
           const a = startAngle + idx * angleStep;
           const x = cx + Math.cos(a) * maxR * maxes[idx] * progress;
           const y = cy + Math.sin(a) * maxR * maxes[idx] * progress;
-          i === 0 ? ctx!.moveTo(x, y) : ctx!.lineTo(x, y);
+          if (i === 0) ctx!.moveTo(x, y);
+          else ctx!.lineTo(x, y);
         }
         for (let i = n; i >= 0; i--) {
           const idx = i % n;
@@ -136,7 +138,8 @@ export function RadarChart({
         const a = startAngle + idx * angleStep;
         const x = cx + Math.cos(a) * maxR * cv[idx];
         const y = cy + Math.sin(a) * maxR * cv[idx];
-        i === 0 ? ctx!.moveTo(x, y) : ctx!.lineTo(x, y);
+        if (i === 0) ctx!.moveTo(x, y);
+        else ctx!.lineTo(x, y);
       }
       ctx!.closePath();
       ctx!.fillStyle = color + '33';

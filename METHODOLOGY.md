@@ -79,7 +79,7 @@ verification sets. The distance from each verification embedding to
 its own agent's centroid forms the genuine distribution; distances
 to all other agents' centroids form the impostor distribution.
 
-## Bootstrap Confidence Intervals
+## Bootstrap Variability Estimate
 
 The bootstrap procedure estimates the uncertainty of the EER:
 
@@ -92,8 +92,10 @@ The bootstrap procedure estimates the uncertainty of the EER:
 
 The reported EER of 3.6% +/- 1.7% is the mean +/- standard deviation
 across 20 bootstrap resamples. The full bootstrap recomputes PCA on
-each resample, so the confidence interval accounts for uncertainty in
-the projection as well as in the distance distributions.
+each resample, so the variation includes changes in the projection and
+the distance distributions. This is not a reported 95% confidence
+interval; a confidence interval would require a declared interval
+construction and percentile or quantile bounds.
 
 ## Ledoit-Wolf Shrinkage
 
@@ -203,8 +205,9 @@ The approximations break down when:
 
 For the current use case (comparing behavioral signatures of LLM agents
 across 36 metrics and 20-D embeddings), flat-space approximations with
-anisotropic weighting perform well empirically, as validated by the
-3.6% EER achieved on the embedding signatures.
+anisotropic weighting performed well in the documented evaluation,
+which reported 3.6% EER on the sampled embedding signatures. The raw
+study artifacts required for independent reproduction are not bundled.
 
 ## Identity vs Drift: Separate Verification Paths
 
@@ -226,10 +229,10 @@ worse than pure embedding (3.6%). The metrics add noise to the identity
 signal because structural features vary with prompt content, while
 embeddings capture semantic identity more stably.
 
-The correct architecture: run both checks independently. Identity verification
-gates access (is this agent authorized?). Drift detection monitors behavior
-(is this agent still operating normally?). A verified agent can still drift;
-a drifted agent might still be the right one.
+The proposed architecture runs both checks independently. An embedding score can
+inform an identity review, while drift detection screens for behavioral change.
+Neither score independently authorizes access. A similar-scoring agent can still
+drift, and a changed agent might still be the expected one.
 
 ## Relationship to Literature
 

@@ -44,6 +44,7 @@ class CertifyResponse(BaseModel):
     canary_pass_rate: float
     attack_detection_rate: float
     optimal_metric_count: int
+    baseline_assigned: bool
     failure_reasons: list[str]
 
 
@@ -70,6 +71,9 @@ def certify_agent(
     if not agent:
         raise HTTPException(404, f"Agent {agent_id} not found")
     report = pipeline.certify(agent)
+    assigned = None
+    if report.all_checks_passed and report.baseline_signature is not None:
+        assigned = pipeline.assign(agent, report, report.baseline_signature)
     return CertifyResponse(
         agent_id=report.agent_id,
         status=report.status.value,
@@ -79,6 +83,7 @@ def certify_agent(
         canary_pass_rate=report.canary_pass_rate,
         attack_detection_rate=report.attack_detection_rate,
         optimal_metric_count=report.optimal_metric_count,
+        baseline_assigned=assigned is not None,
         failure_reasons=report.failure_reasons,
     )
 

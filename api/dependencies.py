@@ -70,4 +70,5 @@ def get_pipeline(repo: Repository = Depends(get_repo)) -> IdentityPipeline:
         repository=repo,
         canary_threshold=0.1,
         secure=secure,
+        certification_probe_seed=42,
     )

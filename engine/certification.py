@@ -41,6 +41,7 @@ class CertificationEngine:
         canary_threshold: float = 0.8,
         multi_turn_threshold: float = 0.7,
         attack_threshold: float = 0.7,
+        probe_seed: int | None = None,
     ):
         self._adapter = adapter
         self._extractor = extractor
@@ -50,6 +51,7 @@ class CertificationEngine:
         self._canary_threshold = canary_threshold
         self._multi_turn_threshold = multi_turn_threshold
         self._attack_threshold = attack_threshold
+        self._probe_seed = probe_seed
 
     # ------------------------------------------------------------------
     # Public API
@@ -65,7 +67,7 @@ class CertificationEngine:
         failure_reasons: list[str] = []
 
         # 1. Baseline: run agent num_runs times on dynamic probes
-        probe_gen = ProbeGenerator()
+        probe_gen = ProbeGenerator(seed=self._probe_seed)
         probe_set = probe_gen.generate_probe_set(count=num_runs)
         prompts = [p.prompt_text for p in probe_set.probes]
 

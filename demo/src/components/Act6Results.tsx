@@ -4,13 +4,12 @@ import fingerprintData from '../data/agent_fingerprints.json';
 const h = fingerprintData.headline_numbers;
 
 const stats = [
-  { value: `${h.eer}%`, label: 'EER', color: 'var(--rh-red)' },
-  { value: h.auc.toFixed(3), label: 'ROC AUC', color: 'var(--rh-teal)' },
-  { value: `${h.per_run_accuracy}%`, label: 'Per-Run', color: 'var(--rh-green)' },
-  { value: `${h.batch_accuracy}%`, label: 'Batch', color: 'var(--rh-blue)' },
-  { value: String(h.models_validated), label: 'Models', color: 'var(--rh-purple)' },
-  { value: String(h.agents_tested), label: 'Agents', color: 'var(--rh-orange)' },
-  { value: String(h.tests), label: 'Tests', color: 'var(--rh-teal)' },
+  { value: `${h.eer}%`, label: 'Reported EER', color: 'var(--rh-red)' },
+  { value: h.auc.toFixed(3), label: 'Reported ROC AUC', color: 'var(--rh-teal)' },
+  { value: `${h.per_run_accuracy}%`, label: 'Reported Per-Run', color: 'var(--rh-green)' },
+  { value: `${h.batch_accuracy}%`, label: 'Reported Batch', color: 'var(--rh-blue)' },
+  { value: String(h.model_names_across_protocols), label: 'Model Names', color: 'var(--rh-purple)' },
+  { value: String(h.agents_studied), label: 'Agents Studied', color: 'var(--rh-orange)' },
   { value: String(h.metrics), label: 'Metrics', color: 'var(--rh-yellow)' },
 ];
 
@@ -41,10 +40,10 @@ export function Act6Results() {
             letterSpacing: 1,
           }}
         >
-          Act VI: The Verdict
+          Act VI: Reported Study Snapshot
         </h2>
         <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: 0 }}>
-          Evaluation results across all agents and models
+          Historical values across multiple study protocols; not produced by this app
         </p>
       </motion.div>
 
@@ -123,9 +122,9 @@ export function Act6Results() {
         </div>
         <div style={{ textAlign: 'center', padding: '8px 16px' }}>
           <div style={{ fontSize: 18, fontWeight: 700, fontFamily: "'Red Hat Display', sans-serif", color: 'var(--rh-red)' }}>
-            {'±'}{h.eer_ci}%
+            {'±'}{h.eer_bootstrap_sd}%
           </div>
-          <div style={{ fontSize: 10, color: 'var(--text-dim)', letterSpacing: 1, textTransform: 'uppercase' }}>EER 95% CI</div>
+          <div style={{ fontSize: 10, color: 'var(--text-dim)', letterSpacing: 1, textTransform: 'uppercase' }}>EER Bootstrap SD</div>
         </div>
       </motion.div>
 
@@ -148,8 +147,8 @@ export function Act6Results() {
             margin: '0 0 24px',
           }}
         >
-          Geometric fingerprints make agent identity verifiable, tamper-evident,
-          and drift-aware &mdash; without modifying the agent itself.
+          Behavioral signatures may be useful as a supplemental signal. They require
+          workload-specific calibration, independent controls, and human review.
         </p>
       </motion.div>
 

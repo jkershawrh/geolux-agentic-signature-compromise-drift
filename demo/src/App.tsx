@@ -21,6 +21,20 @@ export default function App() {
 
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <div
+        role="note"
+        style={{
+          padding: '7px 16px',
+          textAlign: 'center',
+          fontSize: 11,
+          color: 'var(--text-secondary)',
+          background: 'var(--surface-1)',
+          borderBottom: '1px solid var(--border)',
+        }}
+      >
+        Static research explainer — illustrative data, no live model/API, and no security
+        decision
+      </div>
       <div style={{ flex: 1, overflow: 'auto', position: 'relative' }}>
         <AnimatePresence mode="wait">
           <motion.div

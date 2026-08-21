@@ -82,7 +82,7 @@ class SecureMeasurement:
             raw_key = base64.b64encode(os.urandom(32)).decode()
             warnings.warn(
                 "No encryption key provided — generated ephemeral key. "
-                "Set ASC_ENCRYPTION_KEY for production use.",
+                "Set ASC_ENCRYPTION_KEY if encrypted baselines must survive restart.",
                 stacklevel=2,
             )
         key_bytes = hashlib.pbkdf2_hmac(

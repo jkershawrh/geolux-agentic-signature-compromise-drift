@@ -7,7 +7,9 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -31,7 +33,23 @@ def hdr(title: str) -> None:
     print(f"{'='*70}")
 
 
-def run_demo(use_maas: bool = False) -> None:
+@dataclass(frozen=True)
+class DemoSummary:
+    certification_status: str
+    baseline_assigned: bool
+    nominal_checks: int
+    nominal_warnings: int
+    shift_alerts: int
+    strikes: int
+    suspended: bool
+    recertification_status: str
+
+
+def run_demo(use_maas: bool = False) -> DemoSummary:
+    print(
+        "Research quickstart: outputs are illustrative behavioral signals, "
+        "not identity or compromise decisions."
+    )
     extractor = DefaultMetricExtractor()
     generator = SignatureGenerator(manifold_method="pca")
 
@@ -48,6 +66,7 @@ def run_demo(use_maas: bool = False) -> None:
     pipeline = IdentityPipeline(
         adapter=adapter, extractor=extractor, generator=generator,
         canary_threshold=0.1 if not use_maas else 0.8,
+        certification_probe_seed=None if use_maas else 42,
     )
 
     # =====================================================================
@@ -141,14 +160,25 @@ def run_demo(use_maas: bool = False) -> None:
     else:
         print("  Certification failed — no signature assigned")
         print("  Cannot proceed to monitoring")
-        return
+        summary = DemoSummary(
+            certification_status=report_alpha.status.value,
+            baseline_assigned=False,
+            nominal_checks=0,
+            nominal_warnings=0,
+            shift_alerts=0,
+            strikes=0,
+            suspended=False,
+            recertification_status="not_run",
+        )
+        print_summary(summary)
+        return summary
 
     # =====================================================================
     # STAGE 4: MONITOR — Normal operation
     # =====================================================================
-    hdr("STAGE 4: MONITOR — Normal Operation")
+    hdr("STAGE 4: MONITOR — Nominal Sample Prompts")
 
-    print("  Running 5 normal inference calls and checking each...")
+    print("  Checking 5 nominal simulated calls (prompt sensitivity may alert)...")
     prompts = [
         "What is the capital of France?",
         "Explain photosynthesis briefly.",
@@ -157,21 +187,26 @@ def run_demo(use_maas: bool = False) -> None:
         "How does encryption work?",
     ]
 
+    nominal_warnings = 0
     for prompt in prompts:
         run = adapter.execute(agent_alpha, prompt)
         event = pipeline.monitor(agent_alpha, run, baseline_sig)
         status = "OK" if event.action_taken == EnforcementAction.NONE else event.action_taken.value
+        if event.action_taken != EnforcementAction.NONE:
+            nominal_warnings += 1
         print(f"    [{status:8s}] drift={event.drift_score:.4f}  {prompt[:40]}")
 
     # =====================================================================
-    # STAGE 5: INJECT DRIFT — Simulate compromise
+    # STAGE 5: SYNTHETIC PROFILE SHIFT
     # =====================================================================
-    hdr("STAGE 5: INJECT DRIFT — Simulated Compromise")
+    hdr("STAGE 5: SYNTHETIC PROFILE SHIFT")
 
-    print("  Switching to perturbed adapter (simulating model swap)...")
+    print("  Switching mock response profile; this is not proof of compromise...")
     strikes = 0
+    shift_alerts = 0
+    suspended = False
 
-    for i, prompt in enumerate(prompts):
+    for prompt in prompts:
         run = perturbed_adapter.execute(agent_alpha, prompt)
         event = pipeline.monitor(agent_alpha, run, baseline_sig)
 
@@ -180,21 +215,23 @@ def run_demo(use_maas: bool = False) -> None:
         )
 
         if alert:
+            shift_alerts += 1
             strikes = alert.strike_count
             print(f"    STRIKE {strikes}: [{alert.action_taken.value:8s}] "
                   f"drift={event.drift_score:.4f}  {prompt[:40]}")
 
             if alert.action_taken == EnforcementAction.SUSPEND:
-                print(f"\n  AGENT SUSPENDED after {strikes} strikes")
+                suspended = True
+                print(f"\n  EXAMPLE POLICY SUSPENDED AGENT after {strikes} strikes")
                 print(f"  {alert.details.get('message', '')}")
                 break
         else:
             print(f"    [OK      ] drift={event.drift_score:.4f}  {prompt[:40]}")
 
     # =====================================================================
-    # STAGE 6: RE-CERTIFY — Recovery
+    # STAGE 6: RE-CERTIFICATION ATTEMPT
     # =====================================================================
-    hdr("STAGE 6: RE-CERTIFY — Recovery After Suspension")
+    hdr("STAGE 6: RE-CERTIFICATION ATTEMPT")
 
     print("  Switching back to clean adapter...")
     print("  Running re-certification battery...")
@@ -212,17 +249,44 @@ def run_demo(use_maas: bool = False) -> None:
             print("  Agent restored to ACTIVE")
 
     # =====================================================================
-    # SUMMARY
-    # =====================================================================
+    summary = DemoSummary(
+        certification_status=report_alpha.status.value,
+        baseline_assigned=True,
+        nominal_checks=len(prompts),
+        nominal_warnings=nominal_warnings,
+        shift_alerts=shift_alerts,
+        strikes=strikes,
+        suspended=suspended,
+        recertification_status=recert_report.status.value,
+    )
+    print_summary(summary)
+    return summary
+
+
+def print_summary(summary: DemoSummary) -> None:
     hdr("PIPELINE DEMO COMPLETE")
-    print("  Enrollment:     2 agents enrolled")
-    print(f"  Certification:  {report_alpha.status.value}")
-    print("  Normal ops:     5 runs, no drift")
-    print(f"  Compromise:     {strikes} strikes before suspension")
-    print(f"  Recovery:       {'SUCCESS' if recert_report.all_checks_passed else 'FAILED'}")
+    print(f"  Certification:      {summary.certification_status}")
+    print(f"  Baseline assigned:  {summary.baseline_assigned}")
+    print(
+        f"  Nominal samples:    {summary.nominal_checks} checked, "
+        f"{summary.nominal_warnings} flagged"
+    )
+    print(
+        f"  Profile shift:      {summary.shift_alerts} alerts, "
+        f"{summary.strikes} strikes"
+    )
+    print(f"  Policy suspended:   {summary.suspended}")
+    print(f"  Re-certification:   {summary.recertification_status}")
+    print("  Interpretation:     inspect signals; do not infer identity or compromise")
     print()
 
 
 if __name__ == "__main__":
-    use_maas = "--maas" in sys.argv
-    run_demo(use_maas)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--maas",
+        action="store_true",
+        help="use an externally configured OpenAI-compatible endpoint",
+    )
+    args = parser.parse_args()
+    run_demo(args.maas)
