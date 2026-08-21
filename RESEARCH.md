@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-Embedding-based behavioral signatures achieve a 3.6% Equal Error Rate (± 1.7%) with ROC AUC 0.992 for AI agent identity verification. The approach extracts 768-dimensional embedding vectors from inference responses, reduces them to 20 dimensions via shared PCA, and compares agent centroids using Mahalanobis distance. Validated across 7 models, 19 agents, and 5 industry verticals, this represents a 7x improvement over structural metrics alone (EER 26.7%). The system provides a practical behavioral identity layer for multi-agent deployments where cryptographic identity is insufficient.
+This document records a historical research progression. The project reports a 3.6% Equal Error Rate (± 1.7% bootstrap standard deviation) and ROC AUC 0.992 for an embedding-based evaluation of sampled AI-agent responses. The approach extracts 768-dimensional embedding vectors, reduces them to 20 dimensions via shared PCA, and compares agent centroids. Studies involved multiple protocols across 7 model names, 19 agents, and 5 verticals; not every headline metric was evaluated across every model. Raw responses, embeddings, source hashes, and captured study outputs are not bundled, so these values are reported results rather than independently reproducible quickstart results.
 
 ## The Research Progression
 
@@ -64,7 +64,7 @@ The breakthrough: instead of reducing embeddings to scalar metrics, use the full
 Systematic optimization of the embedding signature approach:
 
 - **PCA component sweep**: 20 components is optimal (4.0% EER). Fewer components lose discriminative information; more components add noise without improving separation. Diminishing returns beyond 20.
-- **Bootstrap confidence interval**: EER **3.6% +/- 1.7%** (20 resamples)
+- **Bootstrap variability**: EER **3.6% +/- 1.7%** (mean +/- standard deviation, 20 resamples; not a 95% confidence interval)
 - **Weight sweep**: w=0.8 (80% embedding, 20% metric) yields optimal fusion EER of **9.6%**. Pure embedding (w=1.0) outperforms fusion for EER.
 - **ROC AUC**: **0.992**
 - **Final EER**: **3.6% +/- 1.7%**
@@ -204,7 +204,7 @@ The identity verification system uses two complementary paths:
 
 ## System Architecture
 
-- **370 tests** (unit, property, contract, BDD)
+- Automated unit, property, contract, regression, and BDD coverage
 - **35 structural/semantic metrics + 20-D embedding signatures**
 - **Identity pipeline**: ENROLL, CERTIFY, ASSIGN, MONITOR, RESPOND, RE-CERTIFY
 - **REST API**: FastAPI with endpoints for enrollment, certification, monitoring, and reporting
@@ -222,7 +222,7 @@ The identity verification system uses two complementary paths:
 ## Future Work
 
 - **KAGENTI integration**: SPIFFE/SPIRE infrastructure identity combined with behavioral identity for defense-in-depth agent authentication
-- **ARE-foundation Agent Passport**: Standardized identity credential linking cryptographic and behavioral identity
+- **Portable agent passport**: Standardized credential linking cryptographic and behavioral identity
 - **Per-action-type signatures**: Separate baselines for triage vs diagnosis vs prescription actions
 - **Prompt-specific embedding baselines**: Condition signatures on the prompt type to reduce cross-session variance
 - **Production PostgreSQL migration**: Replace SQLite for multi-node deployments

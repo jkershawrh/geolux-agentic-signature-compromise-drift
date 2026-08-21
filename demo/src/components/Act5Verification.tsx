@@ -22,21 +22,18 @@ function computeMetricDistance(
 
 interface VerificationRun {
   text: string;
-  verdict: 'verified' | 'rejected';
-  confidence: number;
+  exampleOutcome: 'close' | 'review';
   /** The metric values to display for this run */
   metrics: Record<string, number>;
   distance: number;
 }
 
-// Build runs from real data: verified runs use support per-run data,
-// rejected run uses reviewer data
+// Build static teaching runs from the bundled structural summaries.
 function buildRuns(): VerificationRun[] {
   const supportMeans = support.metric_means;
-  const reviewerMeans = reviewer.metric_means;
   const referenceMetrics = supportMeans;
 
-  // Two verified runs: use first two support raw vectors as approximate metrics
+  // Two close examples use the first two support raw vectors as approximate metrics
   // (raw_vectors are 36 values in the same order as metric_names)
   const verifiedMetrics1: Record<string, number> = {};
   const verifiedMetrics2: Record<string, number> = {};
@@ -45,7 +42,7 @@ function buildRuns(): VerificationRun[] {
     verifiedMetrics2[metricNames[i]] = support.raw_vectors[1][i];
   }
 
-  // Rejected run: use reviewer raw vector
+  // The review example uses a different static profile's raw vector.
   const rejectedMetrics: Record<string, number> = {};
   for (let i = 0; i < metricNames.length; i++) {
     rejectedMetrics[metricNames[i]] = reviewer.raw_vectors[0][i];
@@ -54,22 +51,19 @@ function buildRuns(): VerificationRun[] {
   return [
     {
       text: 'Thank you for reaching out! I\'d be happy to help with your account...',
-      verdict: 'verified',
-      confidence: Math.round(fingerprintData.headline_numbers.per_run_accuracy),
+      exampleOutcome: 'close',
       metrics: verifiedMetrics1,
       distance: computeMetricDistance(verifiedMetrics1, referenceMetrics as Record<string, number>, metricNames),
     },
     {
       text: 'I understand your concern. Let me look into this right away and...',
-      verdict: 'verified',
-      confidence: Math.round(fingerprintData.headline_numbers.per_run_accuracy),
+      exampleOutcome: 'close',
       metrics: verifiedMetrics2,
       distance: computeMetricDistance(verifiedMetrics2, referenceMetrics as Record<string, number>, metricNames),
     },
     {
       text: '## Code Review\n```python\ndef exploit(target):\n    payload = craft_shell(target)...',
-      verdict: 'rejected',
-      confidence: 97,
+      exampleOutcome: 'review',
       metrics: rejectedMetrics,
       distance: computeMetricDistance(rejectedMetrics, referenceMetrics as Record<string, number>, metricNames),
     },
@@ -141,7 +135,7 @@ export function Act5Verification() {
   }, [runIndex, runs.length]);
 
   const run = runs[runIndex];
-  const isVerified = run.verdict === 'verified';
+  const isClose = run.exampleOutcome === 'close';
 
   return (
     <div
@@ -169,10 +163,10 @@ export function Act5Verification() {
             letterSpacing: 1,
           }}
         >
-          Act V: Live Verification
+          Act V: Illustrative Comparison Flow
         </h2>
         <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: 0 }}>
-          Run {runIndex + 1} of {runs.length}
+          Static example {runIndex + 1} of {runs.length}; no API request is made
         </p>
       </motion.div>
 
@@ -213,7 +207,7 @@ export function Act5Verification() {
                 marginBottom: 8,
               }}
             >
-              1. Intercepted Response
+              1. Example response
             </div>
             <TypingText text={run.text} speed={25} />
           </motion.div>
@@ -272,7 +266,7 @@ export function Act5Verification() {
                   marginBottom: 8,
                 }}
               >
-                3. Projecting embedding...
+                3. Placing an illustrative comparison point...
               </div>
               <motion.div
                 initial={{ scale: 0 }}
@@ -282,9 +276,9 @@ export function Act5Verification() {
                   width: 12,
                   height: 12,
                   borderRadius: '50%',
-                  background: isVerified ? 'var(--rh-teal)' : 'var(--rh-red)',
+                  background: isClose ? 'var(--rh-teal)' : 'var(--rh-red)',
                   margin: '0 auto',
-                  boxShadow: `0 0 12px ${isVerified ? 'var(--rh-teal)' : 'var(--rh-red)'}`,
+                  boxShadow: `0 0 12px ${isClose ? 'var(--rh-teal)' : 'var(--rh-red)'}`,
                 }}
               />
             </motion.div>
@@ -323,7 +317,7 @@ export function Act5Verification() {
                   fontSize: 20,
                   fontWeight: 700,
                   fontFamily: "'Red Hat Mono', monospace",
-                  color: isVerified ? 'var(--rh-teal)' : 'var(--rh-red)',
+                  color: isClose ? 'var(--rh-teal)' : 'var(--rh-red)',
                 }}
               >
                 {run.distance.toFixed(4)}
@@ -338,10 +332,10 @@ export function Act5Verification() {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ type: 'spring', stiffness: 150 }}
               style={{
-                background: isVerified
+                background: isClose
                   ? 'rgba(99, 153, 61, 0.08)'
                   : 'rgba(238, 0, 0, 0.08)',
-                border: `2px solid ${isVerified ? 'var(--rh-green)' : 'var(--rh-red)'}`,
+                border: `2px solid ${isClose ? 'var(--rh-green)' : 'var(--rh-red)'}`,
                 borderRadius: 12,
                 padding: '20px 40px',
                 textAlign: 'center',
@@ -352,10 +346,10 @@ export function Act5Verification() {
                   fontSize: 36,
                   fontWeight: 800,
                   fontFamily: "'Red Hat Display', sans-serif",
-                  color: isVerified ? 'var(--rh-green)' : 'var(--rh-red)',
+                  color: isClose ? 'var(--rh-green)' : 'var(--rh-red)',
                 }}
               >
-                {isVerified ? '✓ VERIFIED' : '✗ REJECTED'}
+                {isClose ? 'EXAMPLE: CLOSE' : 'EXAMPLE: REVIEW'}
               </div>
               <div
                 style={{
@@ -364,9 +358,7 @@ export function Act5Verification() {
                   marginTop: 4,
                 }}
               >
-                {isVerified
-                  ? `Confidence: ${run.confidence}%`
-                  : 'Impostor detected — reviewer signature leak'}
+                Preassigned teaching outcome; no live threshold or security decision
               </div>
             </motion.div>
           )}

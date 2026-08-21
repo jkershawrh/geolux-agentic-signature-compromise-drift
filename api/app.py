@@ -25,7 +25,10 @@ def require_api_key(request: Request) -> None:
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Geolux Agent Identity API",
-        description="Agent signature assignment, verification, and drift monitoring",
+        description=(
+            "Research API for simulated behavioral baselines and drift monitoring. "
+            "Outputs are not authentication or compromise decisions."
+        ),
         version="0.1.0",
     )
     secured = [Depends(require_api_key)]
@@ -35,7 +38,13 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     def health():
-        return {"status": "ok"}
+        return {
+            "status": "ok",
+            "mode": "simulated",
+            "api_key_required": bool(os.environ.get("ASC_API_KEY")),
+            "durable_encryption_key": bool(os.environ.get("ASC_ENCRYPTION_KEY")),
+            "database": "sqlite",
+        }
 
     return app
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from api.dependencies import get_repo
@@ -43,7 +43,11 @@ def get_certifications(agent_id: str, repo: Repository = Depends(get_repo)):
 
 
 @router.get("/{agent_id}/drift", response_model=list[DriftSummary])
-def get_drift_events(agent_id: str, limit: int = 50, repo: Repository = Depends(get_repo)):
+def get_drift_events(
+    agent_id: str,
+    limit: int = Query(default=50, ge=1, le=500),
+    repo: Repository = Depends(get_repo),
+):
     events = repo.get_monitoring_events(agent_id, limit=limit)
     return [
         DriftSummary(

@@ -39,14 +39,25 @@ class CertificationStatus(str, Enum):
 
 
 class EnrollmentRequest(BaseModel):
-    agent_id: str
-    display_name: str
-    model_id: str
-    system_prompt: str
-    tool_set: list[str] = Field(default_factory=list)
-    owner: str = "default"
+    agent_id: str = Field(
+        min_length=1,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+    )
+    display_name: str = Field(min_length=1, max_length=200)
+    model_id: str = Field(min_length=1, max_length=200)
+    system_prompt: str = Field(min_length=1, max_length=20_000)
+    tool_set: list[str] = Field(default_factory=list, max_length=100)
+    owner: str = Field(default="default", min_length=1, max_length=200)
     monitoring_policy: MonitoringPolicy = MonitoringPolicy.GRADUATED
     monitoring_frequency: MonitoringFrequency = MonitoringFrequency.ADAPTIVE
+
+    @field_validator("tool_set")
+    @classmethod
+    def tool_names_are_bounded(cls, values: list[str]) -> list[str]:
+        if any(not value or len(value) > 200 for value in values):
+            raise ValueError("tool names must contain 1 to 200 characters")
+        return values
 
 
 class CertificationReport(BaseModel):

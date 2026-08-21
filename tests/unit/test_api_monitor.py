@@ -78,10 +78,52 @@ def test_status_unknown_agent_404(client):
     assert client.get("/monitor/nope/status").status_code == 404
 
 
+def test_health_discloses_simulated_security_mode(client):
+    body = client.get("/health").json()
+    assert body == {
+        "status": "ok",
+        "mode": "simulated",
+        "api_key_required": False,
+        "durable_encryption_key": False,
+        "database": "sqlite",
+    }
+
+
+def test_health_reports_configured_controls(client, monkeypatch):
+    monkeypatch.setenv("ASC_API_KEY", "test-only-key")
+    monkeypatch.setenv("ASC_ENCRYPTION_KEY", "test-only-encryption-key")
+    body = client.get("/health").json()
+    assert body["api_key_required"] is True
+    assert body["durable_encryption_key"] is True
+
+
+def test_monitor_request_rejects_negative_telemetry(client):
+    agent_id = _enroll(client)
+    invalid = {**CHECK_PAYLOAD, "input_tokens": -1}
+    assert client.post(f"/monitor/{agent_id}/check", json=invalid).status_code == 422
+
+
+def test_report_limit_is_bounded(client):
+    assert client.get("/reports/sample/drift?limit=0").status_code == 422
+    assert client.get("/reports/sample/drift?limit=501").status_code == 422
+
+
 def test_check_without_baseline_400(client):
     agent_id = _enroll(client)
     resp = client.post(f"/monitor/{agent_id}/check", json=CHECK_PAYLOAD)
     assert resp.status_code == 400
+
+
+def test_certification_assigns_a_monitoring_baseline(client):
+    agent_id = _enroll(client, "certified-api-agent")
+
+    certification = client.post(f"/agents/{agent_id}/certify")
+    assert certification.status_code == 200, certification.text
+    assert certification.json()["all_checks_passed"] is True
+    assert certification.json()["baseline_assigned"] is True
+
+    check = client.post(f"/monitor/{agent_id}/check", json=CHECK_PAYLOAD)
+    assert check.status_code == 200, check.text
 
 
 def test_strikes_persist_and_escalate(client):

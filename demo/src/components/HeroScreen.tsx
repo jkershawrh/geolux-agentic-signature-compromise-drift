@@ -25,7 +25,7 @@ export function HeroScreen({ onStart }: { onStart: () => void }) {
         animate={{ opacity: 1 }}
         transition={{ duration: 1 }}
       >
-        RED HAT &times; IBM &times; INTEL
+        RESEARCH QUICKSTART
       </motion.div>
       <motion.div
         style={{
@@ -52,7 +52,7 @@ export function HeroScreen({ onStart }: { onStart: () => void }) {
         animate={{ opacity: 1 }}
         transition={{ delay: 1, duration: 0.8 }}
       >
-        Agent Signature Verification
+        Behavioral Signature &amp; Drift Explorer
       </motion.div>
       <motion.div
         style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 48 }}
@@ -60,13 +60,32 @@ export function HeroScreen({ onStart }: { onStart: () => void }) {
         animate={{ opacity: 1 }}
         transition={{ delay: 1.3, duration: 0.8 }}
       >
-        Can you prove an AI agent is who it claims to be?
+        Learn how response telemetry can become a supplemental drift signal.
+      </motion.div>
+      <motion.div
+        style={{
+          maxWidth: 520,
+          padding: '10px 14px',
+          marginBottom: 32,
+          textAlign: 'center',
+          fontSize: 11,
+          color: 'var(--text-secondary)',
+          border: '1px solid var(--border)',
+          borderRadius: 6,
+          background: 'var(--surface-1)',
+        }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.5, duration: 0.8 }}
+      >
+        Static illustrative walkthrough. It performs no live inference, authentication, or
+        compromise detection.
       </motion.div>
       <motion.div
         style={{ fontSize: 11, color: 'var(--text-disabled)', letterSpacing: 2 }}
         initial={{ opacity: 0 }}
         animate={{ opacity: [0, 1, 0] }}
-        transition={{ delay: 2, duration: 2, repeat: Infinity }}
+        transition={{ delay: 2.2, duration: 2, repeat: Infinity }}
       >
         CLICK TO BEGIN
       </motion.div>

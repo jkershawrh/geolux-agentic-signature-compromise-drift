@@ -2804,15 +2804,14 @@
   },
   "headline_numbers": {
     "eer": 3.6,
-    "eer_ci": 1.7,
+    "eer_bootstrap_sd": 1.7,
     "auc": 0.992,
     "per_run_accuracy": 93,
     "batch_accuracy": 100,
     "fisher_ratio": 4.28,
     "cohens_d": 1.31,
-    "models_validated": 7,
-    "agents_tested": 19,
-    "tests": 382,
+    "model_names_across_protocols": 7,
+    "agents_studied": 19,
     "metrics": 36
   }
 }

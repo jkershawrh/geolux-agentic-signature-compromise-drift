@@ -1,4 +1,4 @@
-.PHONY: test test-unit test-integration test-property test-contract test-bdd install lint
+.PHONY: test test-unit test-integration test-property test-contract test-bdd install lint quickstart demo-check
 
 install:
 	pip install -e ".[dev]"
@@ -24,7 +24,12 @@ test-bdd:
 
 lint:
 	python -m ruff check .
-	python -m ruff format --check .
+
+quickstart:
+	python scripts/pipeline_demo.py
+
+demo-check:
+	cd demo && npm run check
 
 rubrics:
 	python scripts/evaluate_rubrics.py

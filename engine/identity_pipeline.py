@@ -45,6 +45,7 @@ class IdentityPipeline:
         attack_threshold: float = 0.7,
         secure: Optional[SecureMeasurement] = None,
         beacon_auth: Optional[SecretBeaconAuthenticator] = None,
+        certification_probe_seed: int | None = None,
     ):
         self._adapter = adapter
         self._extractor = extractor
@@ -54,6 +55,7 @@ class IdentityPipeline:
             adapter, extractor, self._generator,
             canary_threshold=canary_threshold,
             attack_threshold=attack_threshold,
+            probe_seed=certification_probe_seed,
         )
         self._monitor = DriftMonitor(extractor, self._generator, DriftDetector())
         self._enforcement = EnforcementEngine()

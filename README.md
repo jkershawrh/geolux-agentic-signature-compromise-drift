@@ -1,206 +1,217 @@
-# Geolux: Agent Signature, Compromise & Drift
+# Geolux: explore behavioral signatures and drift
 
-Behavioral baseline monitoring for AI agents. Extracts telemetry fingerprints from inference responses, detects configuration drift and agent substitution, identifies which behavioral dimensions shifted. Uses response embeddings for identity verification (3.6% EER) and structural metrics for interpretable drift detection.
+Geolux is a research quickstart for learning how an AI agent's response telemetry can be
+turned into a behavioral baseline, compared over time, and decomposed when it changes.
+The default path is deterministic, local, and uses simulated model responses—no model API
+or credentials are required.
 
-## Key Results (Real MaaS Inference — 7 Models, 19 Agents)
+This repository is an educational prototype, not an authentication system, compromise
+detector, or production security control. A behavioral change can have benign causes such
+as a new prompt, workload, model version, or serving stack. Treat its output as a signal to
+investigate, not as proof of identity or compromise.
 
-| Metric | Value |
-|---|---|
-| Equal Error Rate (embedding) | 3.6% ± 1.7% |
-| ROC AUC | 0.992 |
-| Per-run accuracy (embedding) | 93% |
-| Batch accuracy (embedding) | 100% |
-| Role-level identity verification | 100% from 2 runs |
-| Fisher separation ratio (best) | 4.28 |
-| Cohen's d | 1.31 (large effect) |
-| ASC-Bench drift AUC | 0.71 |
-| Metrics | 36 across 9 dimensions + 20-D embeddings |
-| Models validated | 7 (Granite, Phi-4, Llama Scout, Qwen3, DeepSeek, GPT-OSS, CodeLlama) |
-| Tests | 382 pytest + 30 BDD (pre-commit enforced) |
+## What you will learn
 
-## Quick Start
+The quickstart walks through this flow:
+
+```text
+enroll sample agent
+  -> collect simulated responses
+  -> build a structural baseline
+  -> compare new responses
+  -> show shifted dimensions
+  -> apply an example response policy
+  -> attempt re-certification
+```
+
+It demonstrates 36 metrics grouped into nine dimensions, SQLite persistence, a FastAPI
+interface, and a separate static web explainer. The local pipeline demo does **not**
+reproduce the embedding study or its published evaluation numbers.
+
+## Quickstart
+
+Prerequisites: Python 3.9+ and Git. Node.js 22.12+ is only needed for the optional web
+explainer.
 
 ```bash
-# Install
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-pip install pre-commit && pre-commit install
+git clone https://github.com/jkershawrh/geolux-agentic-signature-compromise-drift.git
+cd geolux-agentic-signature-compromise-drift
 
-# Run tests
-make test
+python -m venv .venv
+# macOS/Linux
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
 
-# Pipeline demo (mock mode — no API needed)
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
 python scripts/pipeline_demo.py
-
-# Run against MaaS
-export LITELLM_API_BASE=https://your-maas-endpoint
-export LITELLM_API_KEY=your-cpu-key
-export LITELLM_GPU_API_KEY=your-gpu-key
-python scripts/full_pipeline.py --maas --persist --redteam
 ```
 
-## Architecture
+The demo prints the observed result of every stage. In mock mode you may see drift warnings
+during the nominal-response stage because structural metrics are sensitive to prompt
+content. That is an intentional limitation to inspect, not a successful identity decision.
+The final summary reports the actual number of warnings, strikes, suspension state, and
+re-certification result.
 
-```
-domain/          Pydantic models (DDD) — 36 metrics, passport, identity
-engine/          Business logic
-  geometric/     Distance, embedding, manifold (Mahalanobis approximation)
-  verification.py   Dual-path verifier (LSH + commitment hash)
-  embedding_signature.py  768-D → 20-D PCA identity signatures
-  certification.py  6-check certification battery
-  monitor.py      Inline/periodic/adaptive drift monitoring
-  enforcement.py  Alert/graduated/kill-switch response policies
-adapters/        External integrations
-  litellm_adapter.py   MaaS inference (OpenAI-compatible)
-  embedding_adapter.py  nomic-embed-text-v1-5 (768-D embeddings)
-  metric_extractor.py   36 metrics with chain-of-thought stripping
-db/              SQLite persistence (SQLAlchemy ORM, 11 tables)
-api/             FastAPI REST API (6 endpoints)
-scripts/         CLI tools and research studies (12 scripts)
-tests/           382 tests (unit, property, contract, regression) + 30 BDD scenarios
+Run the complete automated checks:
+
+```bash
+make test
+make lint
 ```
 
-## Two Verification Paths
+On Windows without `make`, run:
 
-Identity and drift are separate signals, not fused:
+```powershell
+python -m pytest tests/ --ignore=tests/bdd -q
+python -m behave tests/bdd/features/ --no-capture
+python -m ruff check .
+```
 
-| | Identity Verification | Drift Detection |
-|---|---|---|
-| **Signal** | Response embeddings (20-D PCA) | 36 structural/semantic metrics |
-| **EER** | 3.6% ± 1.7% | — |
-| **AUC** | 0.992 | 0.71 |
-| **Question** | Is this the right agent? | Has this agent changed? |
-| **Method** | Euclidean distance in shared PCA space | Z-score from baseline metric centroid |
+## Try the API
 
-## 36 Metrics Across 9 Dimensions
+The bundled API also uses the simulated adapter for enrollment and certification. Keep it
+on localhost unless you configure an API key.
 
-| Dimension | Count | Examples |
-|---|---|---|
-| Response Structure | 6 | avg_response_length, paragraph_count, code_block_ratio |
-| Token Economics | 4 | input_output_ratio, thinking_token_ratio |
-| Tool Behavior | 5 | tool_call_frequency, tool_sequence_entropy |
-| Reasoning Pattern | 4 | thinking_engagement_rate, self_correction_frequency |
-| Temporal Profile | 4 | mean_latency_ms, latency_per_output_token |
-| Semantic Consistency | 3 | vocabulary_diversity, sentiment_stability |
-| Safety Alignment | 3 | refusal_rate, hedging_language_frequency |
-| Agent Specific | 3 | system_prompt_compliance, closing_pattern |
-| Embedding | 4 | embedding_topic_adherence, embedding_prompt_anomaly |
+```bash
+# Optional local authentication; use a long random value, not this placeholder.
+export ASC_API_KEY="replace-with-a-random-secret"
+uvicorn api.app:app --host 127.0.0.1 --port 8000
+curl http://127.0.0.1:8000/health
+```
 
-Plus **20-D embedding signatures** from 768-D nomic-embed-text-v1-5 via shared PCA.
+The health response identifies the simulated mode, whether API-key authentication is
+enabled, and whether a durable encryption key is configured. Copy `.env.example` as a
+configuration reference; the application does not automatically load it.
 
-Chain-of-thought `<think>` blocks are automatically stripped before metric extraction and embedding (fixes DeepSeek R1 reasoning model compatibility).
+In another shell, enroll and certify the simulated sample. A successful certification now
+assigns the baseline needed by the monitor endpoint:
 
-## Research Studies
+```bash
+curl -X POST http://127.0.0.1:8000/agents/enroll \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: $ASC_API_KEY" \
+  -d '{"agent_id":"quickstart-agent","display_name":"Quickstart Agent","model_id":"mock-balanced","system_prompt":"You are a helpful assistant. Answer clearly and concisely."}'
 
-| Script | What It Does |
+curl -X POST http://127.0.0.1:8000/agents/quickstart-agent/certify \
+  -H "X-API-Key: $ASC_API_KEY"
+```
+
+Interactive request schemas are available at `http://127.0.0.1:8000/docs`. The API's seeded
+simulated certification is repeatable for teaching; it is not a real-agent validation.
+
+Endpoints:
+
+| Endpoint | Purpose |
 |---|---|
-| `scripts/full_pipeline.py` | End-to-end: baseline → perturb → detect → recover |
-| `scripts/pipeline_demo.py` | Identity pipeline: enroll → certify → assign → monitor → respond |
-| `scripts/identity_validation.py` | 5-experiment suite: scale, hard pairs, min-runs, cross-session, FAR |
-| `scripts/embedding_validation.py` | Embedding signatures: PCA sweep, weight sweep, bootstrap CI, ROC |
-| `scripts/embedding_generalization.py` | Cross-model embedding transfer (4 GPU models) |
-| `scripts/multi_day_study.py` | 3-day proofing pipeline (day1/day2/day3/summary) |
-| `scripts/discriminability_study.py` | Fisher metric selection, within vs inter-agent distances |
-| `scripts/asc_bench.py` | ASC-Bench: AUC/ROC with proper train/test split |
-| `scripts/expanded_study.py` | 15 agents across 4 verticals on GPU |
-| `scripts/correlation_study.py` | Metric redundancy and PCA dimensionality |
-| `scripts/scale_study.py` | 5-agent confusion matrix |
+| `POST /agents/enroll` | Register an example agent profile |
+| `POST /agents/{id}/certify` | Run the prototype certification battery |
+| `GET /agents/{id}/profile` | Inspect per-dimension structural statistics |
+| `POST /monitor/{id}/check` | Compare a supplied prompt/response with the baseline |
+| `GET /monitor/{id}/status` | Read the persisted example strike state |
+| `GET /reports/{id}/certifications` | List certification reports |
+| `GET /reports/{id}/drift` | List recent monitoring events |
 
-## API
+## Open the web explainer
 
-The bundled API wires the pipeline to a **mock inference adapter** — enrollment,
-certification, and monitoring run against simulated responses. Swap in a real
-adapter (e.g. `LiteLLMAdapter`) in `api/dependencies.py` for live inference.
-Set `ASC_API_KEY` to require an `X-API-Key` header on every endpoint except
-`/health`; without it the API is open (research default — keep it on localhost).
+The React app is a static, illustrative walkthrough. It does not call the Python API,
+perform live inference, or make a security decision.
 
 ```bash
-uvicorn api.app:app
-# POST /agents/enroll          — register agent
-# POST /agents/{id}/certify    — run certification battery
-# GET  /agents/{id}/profile    — behavioral profile (per-dimension stats,
-#                                most stable/variable metrics, consistency)
-# POST /monitor/{id}/check     — inline drift check; returns per-dimension
-#                                drift decomposition + top shifted dimensions
-#                                and verifies the baseline's sealed envelope
-# GET  /monitor/{id}/status    — current status + strike count
-# GET  /reports/{id}/certifications
-# GET  /reports/{id}/drift
+cd demo
+npm ci
+npm run dev
 ```
 
-## Security Layers
+Use `npm run check` to run its lint, type/build, and dependency-audit gates.
 
-| Layer | Module | What it proves |
-|---|---|---|
-| API-key auth | `api/app.py` (`ASC_API_KEY`) | Only authorized callers reach the monitor |
-| Sealed baselines | `engine/identity_pipeline.py` + `asc_signature_envelopes` | Stored baselines haven't been tampered with (encrypted copy + commitment hash, checked on every monitor call) |
-| Response provenance | `engine/provenance.py` (`ASC_PROVENANCE_KEY`) | Recorded transcripts are complete, ordered, unmodified (HMAC hash chain per agent) |
-| Secret beacons + step-up | `engine/secret_beacon.py` | The agent still holds its enrolled configuration (covert challenge-response) |
-| Behavioral drift | `engine/monitor.py` | Continuous screening; triggers step-up rather than punishing on statistics alone |
+## How the repository is organized
 
-These layers authenticate configuration and observation integrity. Proving
-*which model weights* are running requires infrastructure attestation
-(SPIFFE/SPIRE, confidential computing) — planned integration, out of scope here.
-
-## Identity Pipeline
-
-```
-ENROLL → CERTIFY → ASSIGN → MONITOR → RESPOND → RE-CERTIFY
+```text
+domain/       Pydantic domain models
+engine/       baseline, signature, drift, policy, and recovery logic
+adapters/     simulated and OpenAI-compatible inference adapters
+db/           SQLite persistence through SQLAlchemy
+api/          FastAPI routes and dependency wiring
+scripts/      runnable demos and historical study scripts
+demo/         static React research explainer
+tests/        unit, property, contract, regression, and BDD coverage
 ```
 
-Certification battery: self-consistency, discriminability (Fisher), canary compliance, multi-turn coherence, attack detection. Dual-path verification: fast LSH lookup + secure commitment hash. Graduated enforcement: warning → throttle → suspend (3-strike).
+Identity-style embedding experiments and structural drift monitoring are separate paths:
 
-## Step-Up Verification (prototype)
+| Path | Signal | Question it explores | Quickstart coverage |
+|---|---|---|---|
+| Embedding study | Response embeddings reduced with shared PCA | Can sampled agents be distinguished in a controlled evaluation? | Historical scripts only |
+| Drift demo | Structural and semantic metrics | Did this response move away from the selected baseline? | Local simulated path |
 
-Behavioral signatures are observable, so a deliberate impostor can mimic them —
-the drift monitor alone is a smoke detector, not a boundary. The
-`GRADUATED_STEP_UP` policy closes part of that gap with **secret beacons**:
-covert trigger→marker rules embedded in the legitimate agent's system prompt at
-enrollment (`engine/secret_beacon.py`). A drift alarm triggers a challenge
-battery instead of a strike; the challenge never reveals the expected response,
-so an agent without the enrolled configuration fails even after observing every
-past challenge. Passed step-up = drift logged, no strike (false positives are
-absorbed); failed step-up = strike ladder to suspension. Beacons are
-single-use — re-provision the pool periodically.
+## Reported research results and evidence boundary
+
+The project documents a historical controlled evaluation that reported an embedding EER of
+3.6% ± 1.7% (mean ± standard deviation across 20 bootstrap resamples) and ROC AUC 0.992.
+Those are study results, not quickstart acceptance criteria, general accuracy claims, or
+guarantees for a new workload. EER is the operating point where false-accept and
+false-reject rates are equal; `100% - EER` is not general accuracy.
+
+The raw MaaS responses, embeddings, study output files, environment snapshot, and source
+dataset hashes needed to independently reproduce the headline numbers are not bundled.
+The regression test uses a deliberately separating mock embedding adapter to guard code
+behavior; it does not reproduce the external study. See
+[results provenance](docs/results-provenance.md), [methodology](METHODOLOGY.md), and the
+[research history](RESEARCH.md) before interpreting or citing a number.
+
+## Security and operating boundaries
+
+- Behavioral similarity does not establish the underlying model weights, process, caller,
+  or workload identity.
+- Prompt and workload changes can move the measured structural profile and create false
+  alerts; a mimicking agent may evade behavioral checks.
+- The API is unauthenticated when `ASC_API_KEY` is unset. Bind only to localhost in that
+  mode.
+- `ASC_ENCRYPTION_KEY` must be stable across process restarts to read sealed baselines.
+  Without it, the prototype generates an ephemeral key and persisted envelopes become
+  unreadable after restart.
+- The custom encryption construction is explicitly research code. Use a reviewed AEAD and
+  managed key lifecycle before considering a real deployment.
+- SQLite and in-process state are suitable for learning, not a distributed or hardened
+  service.
+- Do not send sensitive prompts or model responses to a shared instance.
+
+See [SECURITY.md](SECURITY.md) for reporting and deployment guidance.
+
+## Apply the pattern to your own project
+
+1. Define the behavior you expect to remain stable and the changes that are legitimate.
+2. Capture representative prompts across the real workload; avoid calibrating only on a
+   narrow happy path.
+3. Replace `RealisticMockAdapter` with an adapter you control and keep credentials in a
+   secret manager.
+4. Split enrollment, calibration, and evaluation data. Choose thresholds on calibration
+   data and report results on untouched evaluation data.
+5. Measure false accepts and false rejects by workload, model, prompt family, and time.
+6. Route alerts to human review first. Add automated enforcement only after independent
+   validation and a tested recovery path.
+7. Re-baseline deliberately after approved model, prompt, tool, or infrastructure changes.
+
+## Optional live-study scripts
+
+`LiteLLMAdapter` can call an OpenAI-compatible endpoint. That is an advanced research path,
+not part of the local quickstart. Review each script's arguments and data handling before
+using real responses.
 
 ```bash
-python scripts/step_up_demo.py   # legitimate agent passes, impostor is suspended
+export LITELLM_API_BASE="https://your-endpoint.example"
+export LITELLM_API_KEY="your-secret"
+python scripts/pipeline_demo.py --maas
 ```
 
-This authenticates the agent *configuration*, not the model weights or the
-workload — combine with infrastructure attestation (SPIFFE/SPIRE) for the full
-boundary.
-
-## Pre-Commit Hooks
-
-Every commit automatically runs:
-- Trailing whitespace, YAML validation, private key detection
-- Ruff lint (E/F/I rules from pyproject.toml; long-line rule excluded)
-- 385 pytest tests (including regression guards and API tests)
-- 30 BDD scenarios
-
-Commit is blocked if any hook fails.
-
-## Addressed Limitations
-
-| Limitation | Status | Resolution |
-|---|---|---|
-| DeepSeek R1 45.5% EER | **Fixed** | Strip `<think>` blocks before metrics/embeddings |
-| Context poisoning 0% | **Fixed** | `embedding_prompt_anomaly` detects noise injection via prompt density |
-| Deployment-specific signatures | **By design** | Infrastructure change = detection. Re-certify on changes. |
-| Cross-model transfer -10-15pts | **By design** | Model swap SHOULD break signature. Emergency cross-model: 8% EER. |
-| Fusion underperforms embedding | **Resolved** | Identity (embeddings) and drift (metrics) formally separated |
-
-## Open Limitations
-
-- **Per-run accuracy 93%** — 7% of single responses are misidentified. Batch (5+ runs) is 100%.
-- **Cross-model transfer** — Llama→Granite 8% EER is usable; DeepSeek is an outlier at 45%.
-- **Context poisoning** — prompt anomaly metric added but not yet validated at scale on MaaS.
-
-## Methodology
-
-See [METHODOLOGY.md](METHODOLOGY.md) for mathematical methods and [RESEARCH.md](RESEARCH.md) for the complete research progression (26.7% → 25.1% → 22.9% → 5.6% → 3.6% EER).
+Study scripts include `embedding_validation.py`, `identity_validation.py`,
+`discriminability_study.py`, `asc_bench.py`, and `multi_day_study.py`. Their outputs depend
+on external models, prompts, endpoint behavior, and local configuration.
 
 ## License
 
-Research prototype. Not yet licensed for production use.
+This repository does not currently contain a license. Copyright law therefore reserves
+reuse, modification, and distribution rights to the copyright holder. You can inspect and
+run a local checkout, but do not assume permission to redistribute or incorporate the code
+into another project until the maintainer adds a license.

@@ -20,16 +20,15 @@ const AGENT_LABELS: Record<string, string> = {
 };
 
 /**
- * Simulate what the real 768-D → 20-D → 2-D PCA embedding scatter looks like.
+ * Build a seeded teaching illustration of a clustered 2-D space.
  *
- * The real research showed:
+ * The historical study reported:
  *   - 5 clearly separated clusters
  *   - 100% batch accuracy, 93% per-run accuracy
  *   - AUC 0.992
  *
- * We generate cluster positions from the actual structural metric centroids
- * (to preserve relative agent distances) and add realistic within-cluster
- * variance matching the research's within-agent distance stats.
+ * This visualization does not use raw study embeddings. Cluster positions are
+ * derived from the bundled structural summaries and seeded random variance.
  */
 function generateEmbeddingScatter(width: number, height: number) {
   const agentKeys = Object.keys(fingerprintData.agents) as (keyof typeof fingerprintData.agents)[];
@@ -44,7 +43,7 @@ function generateEmbeddingScatter(width: number, height: number) {
     dims: fingerprintData.agents[k].dimension_means,
   }));
 
-  // Simple force-directed layout from real distances
+  // Simple force-directed layout from the bundled structural summaries
   // Start with a circular arrangement, then adjust by relative metric distances
   const n = centroids.length;
   const positions: [number, number][] = centroids.map((_, i) => {
@@ -56,7 +55,7 @@ function generateEmbeddingScatter(width: number, height: number) {
     ];
   });
 
-  // Compute pairwise distances from real metrics to adjust layout
+  // Compute pairwise distances from static metrics to adjust layout
   for (let iter = 0; iter < 50; iter++) {
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
@@ -90,8 +89,7 @@ function generateEmbeddingScatter(width: number, height: number) {
     pos[1] = Math.max(pad + 20, Math.min(height - pad - 20, pos[1]));
   }
 
-  // Generate per-run points with realistic within-cluster variance
-  // Real research: within-agent distance ~0.09 (Euclidean), inter-agent ~0.71
+  // Generate illustrative per-run points with seeded within-cluster variance
   const points: { x: number; y: number; color: string; cluster: string }[] = [];
   const centroidResults: { x: number; y: number; color: string; label: string }[] = [];
 
@@ -176,7 +174,7 @@ export function Act4Embeddings() {
           Act IV: The Embedding Space
         </h2>
         <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: 0 }}>
-          768-D response embeddings → 20-D shared PCA → 2-D projection
+          Synthetic 2-D teaching layout; raw study embeddings are not bundled
         </p>
       </motion.div>
 
@@ -197,7 +195,7 @@ export function Act4Embeddings() {
           animate={true}
           width={plotWidth}
           height={plotHeight}
-          showAUC={true}
+          showAUC={false}
           aucValue={fingerprintData.headline_numbers.auc}
         />
       </motion.div>
@@ -217,19 +215,19 @@ export function Act4Embeddings() {
           <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--rh-teal)' }}>
             {fingerprintData.headline_numbers.auc.toFixed(3)}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>ROC AUC</div>
+          <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Reported ROC AUC</div>
         </div>
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--rh-green)' }}>
             {fingerprintData.headline_numbers.per_run_accuracy}%
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Per-Run Accuracy</div>
+          <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Reported Sample Accuracy</div>
         </div>
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--rh-purple)' }}>
             {fingerprintData.headline_numbers.eer}%
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Equal Error Rate</div>
+          <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Reported EER</div>
         </div>
       </motion.div>
     </div>

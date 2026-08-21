@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { RadarChart } from './RadarChart';
 import fingerprintData from '../data/agent_fingerprints.json';
@@ -28,25 +27,20 @@ export function Act2TwoAgents() {
   const scaledReviewerRuns = scaleRuns(reviewer.per_run_dimensions);
 
   // Compute per-dimension deltas and find the most different dimensions
-  const dimensionDeltas = useMemo(() => {
-    return support.dimension_means.map((v, i) => ({
+  const dimensionDeltas = support.dimension_means.map((v, i) => ({
       label: dimensionLabels[i].replace('\n', ' '),
       delta: Math.abs(v - reviewer.dimension_means[i]),
       supportVal: v,
       reviewerVal: reviewer.dimension_means[i],
-    }));
-  }, []);
+  }));
 
-  const topDiffs = useMemo(() => {
-    return [...dimensionDeltas]
-      .sort((a, b) => b.delta - a.delta)
-      .slice(0, 3);
-  }, [dimensionDeltas]);
+  const topDiffs = [...dimensionDeltas]
+    .sort((a, b) => b.delta - a.delta)
+    .slice(0, 3);
 
   const stats = [
-    { label: 'Fisher Ratio', value: headline.fisher_ratio.toFixed(2), color: 'var(--rh-teal)' },
-    { label: "Cohen's d", value: headline.cohens_d.toFixed(2), color: 'var(--rh-orange)' },
-    { label: 'p-value', value: '< 0.001', color: 'var(--rh-green)' },
+    { label: 'Reported Fisher Ratio', value: headline.fisher_ratio.toFixed(2), color: 'var(--rh-teal)' },
+    { label: "Reported Cohen's d", value: headline.cohens_d.toFixed(2), color: 'var(--rh-orange)' },
   ];
 
   return (
@@ -158,7 +152,7 @@ export function Act2TwoAgents() {
           justifyContent: 'center',
         }}
       >
-        {topDiffs.map((d, i) => (
+        {topDiffs.map((d) => (
           <div
             key={d.label}
             style={{

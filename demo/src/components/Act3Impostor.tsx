@@ -51,7 +51,7 @@ export function Act3Impostor() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      const newValues = generateImpostorValues(ALPHA_VALUES, reviewer.dimension_means);
+      const newValues = generateImpostorValues(ALPHA_VALUES, REVIEWER_SCALED);
       setImpostorValues(newValues);
       setDistance(computeDistance(ALPHA_VALUES, newValues));
     }, 1500);
@@ -84,10 +84,10 @@ export function Act3Impostor() {
             letterSpacing: 1,
           }}
         >
-          Act III: The Impostor
+          Act III: Illustrative Profile Shift
         </h2>
         <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: 0 }}>
-          Can a compromised agent mimic the real one?
+          Synthetic randomized profile; not a measured attack or compromise
         </p>
       </motion.div>
 
@@ -115,7 +115,7 @@ export function Act3Impostor() {
               textTransform: 'uppercase',
             }}
           >
-            Genuine Alpha
+            Sample baseline
           </p>
           <RadarChart
             values={ALPHA_VALUES}
@@ -142,7 +142,7 @@ export function Act3Impostor() {
               textTransform: 'uppercase',
             }}
           >
-            Impostor &mdash; Morphing
+            Synthetic variation
           </p>
           <RadarChart
             values={impostorValues}
@@ -175,7 +175,7 @@ export function Act3Impostor() {
             marginBottom: 8,
           }}
         >
-          Euclidean Distance (9-dim)
+          Illustrative Euclidean distance (9 dimensions)
         </div>
         <div
           style={{
@@ -211,7 +211,7 @@ export function Act3Impostor() {
             color: 'var(--rh-red)',
           }}
         >
-          EER: {headline.eer}% {'±'} {headline.eer_ci}%
+          Reported study EER: {headline.eer}% {'±'} {headline.eer_bootstrap_sd}%
         </div>
         <div
           style={{
@@ -220,7 +220,7 @@ export function Act3Impostor() {
             marginTop: 4,
           }}
         >
-          {(100 - headline.eer).toFixed(1)}% of impostors detected
+          Bootstrap mean {'±'} standard deviation; not accuracy or this animation&apos;s result
         </div>
       </motion.div>
     </div>
