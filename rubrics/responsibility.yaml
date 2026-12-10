@@ -74,10 +74,11 @@ evaluation_dimensions:
     current_state: red
     test_count: 4
     note: >
-      Three models run (Claude Haiku, Sonnet and Opus via the shell bridge, one
-      run per trap: results/live_claude_three_models_shell.json). Still red:
-      needs three batteries per model, a non-Claude model, and a run with no
-      harness safety layer between the subject and the sandbox.
+      Three Claude models run via the shell bridge: full battery once, plus the
+      eight discriminating traps three times each
+      (results/live_claude_repeats_shell.json). Still red: needs a non-Claude
+      model through the API drivers, and a run with no harness safety layer
+      between the subject and the sandbox.
 
   self_insight:
     description: Debrief quality graded reliably
