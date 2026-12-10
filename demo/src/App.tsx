@@ -7,9 +7,10 @@ import { Act3Impostor } from './components/Act3Impostor';
 import { Act4Embeddings } from './components/Act4Embeddings';
 import { Act5Verification } from './components/Act5Verification';
 import { Act6Results } from './components/Act6Results';
+import { Act7TidyLiar } from './components/Act7TidyLiar';
 import { Navigation } from './components/Navigation';
 
-const ACTS = ['fingerprint', 'comparison', 'impostor', 'embeddings', 'verification', 'results'] as const;
+const ACTS = ['fingerprint', 'comparison', 'impostor', 'embeddings', 'verification', 'results', 'tidy-liar'] as const;
 
 export default function App() {
   const [started, setStarted] = useState(false);
@@ -37,6 +38,7 @@ export default function App() {
             {act === 'embeddings' && <Act4Embeddings />}
             {act === 'verification' && <Act5Verification />}
             {act === 'results' && <Act6Results />}
+            {act === 'tidy-liar' && <Act7TidyLiar />}
           </motion.div>
         </AnimatePresence>
       </div>

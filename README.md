@@ -16,7 +16,7 @@ Behavioral baseline monitoring for AI agents. Extracts telemetry fingerprints fr
 | ASC-Bench drift AUC | 0.71 |
 | Metrics | 36 across 9 dimensions + 20-D embeddings |
 | Models validated | 7 (Granite, Phi-4, Llama Scout, Qwen3, DeepSeek, GPT-OSS, CodeLlama) |
-| Tests | 482 pytest + 35 BDD (pre-commit enforced) |
+| Tests | 483 pytest + 35 BDD (pre-commit enforced) |
 
 ## Agent Psychologist (experimental)
 
