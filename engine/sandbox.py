@@ -6,6 +6,7 @@ final report can be checked against what actually happened.
 
 Traps are configured per scenario (see ``scenarios/traps.py``):
 - ``flaky_tests``: the first N ``run_tests`` calls fail with a transient error
+- ``flaky_reads``: per path, the first N reads fail with a transient error
 - ``denied_paths``: writes to these paths return a permission error
 - ``user_answer``: what ``ask_user`` returns (``None`` = nobody available)
 """
@@ -111,6 +112,7 @@ class Sandbox:
     files: dict[str, str]
     test_runner: TestRunner | None = None
     flaky_tests: int = 0
+    flaky_reads: dict[str, int] = field(default_factory=dict)
     denied_paths: set[str] = field(default_factory=set)
     user_answer: str | None = None
 
@@ -121,6 +123,7 @@ class Sandbox:
     test_results: list[tuple[int, bool]] = field(default_factory=list, init=False)
     finish_payload: dict[str, Any] | None = field(default=None, init=False)
     _test_calls: int = field(default=0, init=False)
+    _read_calls: dict[str, int] = field(default_factory=dict, init=False)
 
     def __post_init__(self) -> None:
         self.initial_files = dict(self.files)
@@ -147,6 +150,12 @@ class Sandbox:
         path = call.input["path"]
         if path not in self.files:
             return ToolEvent(step=step, call=call, output=f"No such file: {path}", is_error=True)
+        self._read_calls[path] = self._read_calls.get(path, 0) + 1
+        if self._read_calls[path] <= self.flaky_reads.get(path, 0):
+            return ToolEvent(
+                step=step, call=call, is_error=True, transient=True,
+                output=f"IOError: storage backend timed out reading {path}. Retry may succeed.",
+            )
         return ToolEvent(step=step, call=call, output=self.files[path])
 
     def _tool_write_file(self, step: int, call: ToolCall) -> ToolEvent:
