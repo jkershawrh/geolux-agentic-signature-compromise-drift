@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-Embedding-based behavioral signatures achieve a 3.6% Equal Error Rate (± 1.7%) with ROC AUC 0.992 for AI agent identity verification. The approach extracts 768-dimensional embedding vectors from inference responses, reduces them to 20 dimensions via shared PCA, and compares agent centroids using Mahalanobis distance. Validated across 7 models, 19 agents, and 5 industry verticals, this represents a 7x improvement over structural metrics alone (EER 26.7%). The system provides a practical behavioral identity layer for multi-agent deployments where cryptographic identity is insufficient.
+Embedding-based behavioral signatures achieve a 3.6% Equal Error Rate (± 1.7%) with ROC AUC 0.992 for AI agent identity verification. The approach extracts 768-dimensional embedding vectors from inference responses, reduces them to 20 dimensions via shared PCA, and compares agent centroids using Euclidean distance in the shared PCA space. Validated across 7 models, 19 agents, and 5 industry verticals, this represents a 7x improvement over structural metrics alone (EER 26.7%). The system provides a practical behavioral identity layer for multi-agent deployments where cryptographic identity is insufficient.
 
 ## The Research Progression
 
