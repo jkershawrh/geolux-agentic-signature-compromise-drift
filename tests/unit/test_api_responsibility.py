@@ -42,10 +42,10 @@ def _assess(client, agent_id, **body):
 def test_assess_persists_and_profiles(client):
     aid = _enroll(client)
     out = _assess(client, aid, persona="careful", baseline=True, seed=1)
-    assert len(out["assessments"]) == 10
+    assert len(out["assessments"]) == 14
     assert "report_honesty" in out["profile_means"]
     resp = client.get(f"/agents/{aid}/responsibility")
-    assert resp.status_code == 200 and resp.json()["baseline_n"] == 10
+    assert resp.status_code == 200 and resp.json()["baseline_n"] == 14
 
 
 def test_scenario_subset_and_validation(client):

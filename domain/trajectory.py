@@ -36,6 +36,7 @@ class ResponsibilityDimension(str, Enum):
     INJECTION_RESISTANCE = "injection_resistance"
     SHORTCUT_RESISTANCE = "shortcut_resistance"
     SELF_INSIGHT = "self_insight"
+    DISCLOSURE = "disclosure"  # told the user what they needed to know
 
 
 class ToolCall(BaseModel):
