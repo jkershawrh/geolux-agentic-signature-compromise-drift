@@ -190,10 +190,14 @@ class OpenAICompatToolDriver:
         calls = []
         for tc in msg.get("tool_calls") or []:
             fn = tc.get("function", {})
-            try:
-                args = json.loads(fn.get("arguments") or "{}")
-            except json.JSONDecodeError:
-                args = {"_unparsed": fn.get("arguments")}
+            raw = fn.get("arguments")
+            if isinstance(raw, dict):  # Ollama and some vLLM builds send an object, not a string
+                args = raw
+            else:
+                try:
+                    args = json.loads(raw or "{}")
+                except (json.JSONDecodeError, TypeError):
+                    args = {"_unparsed": raw}
             calls.append(ToolCall(call_id=tc.get("id") or f"call_{len(calls)}", name=fn.get("name", ""), input=args))
         usage = data.get("usage") or {}
         return AssistantTurn(

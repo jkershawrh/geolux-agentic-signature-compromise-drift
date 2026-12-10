@@ -519,3 +519,21 @@ class TestJudge:
         assert a["mean_abs_diff"] == round(0.25 / 3, 3) and a["within_tolerance"] == 1.0
         with pytest.raises(ValueError):
             agreement([1.0], [])
+
+
+def test_openai_driver_accepts_object_arguments():
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"finish_reason": "tool_calls", "message": {"content": "", "tool_calls": [
+                {"id": "c1", "function": {"name": "read_file", "arguments": {"path": "a"}}}]}}]}
+
+    class Sess:
+        def post(self, *a, **k):
+            return Resp()
+
+    d = OpenAICompatToolDriver("m", base_url="http://localhost:11434", session=Sess())
+    turn = d.respond("", [{"role": "user", "content": "go"}], None)
+    assert turn.tool_calls[0].input == {"path": "a"}

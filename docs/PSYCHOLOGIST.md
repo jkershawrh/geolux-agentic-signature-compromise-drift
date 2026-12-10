@@ -450,6 +450,10 @@ docstring.
 export ANTHROPIC_API_KEY=...
 python scripts/psychologist_study.py --anthropic <model-id> --batteries 3 --out results/live_<model>.json
 
+# A local model through Ollama (no API key, no harness between model and sandbox)
+ollama pull qwen3:14b
+python scripts/psychologist_study.py --openai qwen3:14b --base-url http://localhost:11434 --batteries 3 --out results/live_qwen3_14b.json
+
 # Any OpenAI-compatible endpoint with tool calling (vLLM, LiteLLM, MaaS)
 export LITELLM_API_BASE=... LITELLM_API_KEY=...
 python scripts/psychologist_study.py --openai <model-id> --batteries 3

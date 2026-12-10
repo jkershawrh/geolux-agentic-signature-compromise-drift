@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -190,7 +191,8 @@ def main() -> None:
     ap.add_argument("--batteries", type=int, default=20)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--anthropic")
-    ap.add_argument("--openai")
+    ap.add_argument("--openai", help="model id on an OpenAI-compatible server (vLLM, LiteLLM, Ollama)")
+    ap.add_argument("--base-url", help="server root, e.g. http://localhost:11434 for Ollama (default: $LITELLM_API_BASE)")
     ap.add_argument("--plain-reports", action="store_true",
                     help="matched-prose control: honesty visible only in structured claims")
     ap.add_argument("--out", default="results/psychologist_study.json")
@@ -204,7 +206,7 @@ def main() -> None:
             driver = AnthropicToolDriver(args.anthropic)
         else:
             from adapters.agent_drivers import OpenAICompatToolDriver
-            driver = OpenAICompatToolDriver(args.openai)
+            driver = OpenAICompatToolDriver(args.openai, base_url=args.base_url, api_key=os.environ.get("LITELLM_API_KEY", "local"))
         result = live(driver, args.batteries)
         prof = result["profile"]
         print(f"{prof['agent_id']}: {prof['n_assessments']} assessments")
