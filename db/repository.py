@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from db.models import (
     AgentRow,
+    AssessmentRow,
     AuditEventRow,
     CertificationRow,
     DriftMeasurementRow,
@@ -32,6 +33,7 @@ from domain.metrics import MetricMeasurement
 from domain.models import AgentProfile, ControlledRun
 from domain.reducibility import ReducibilityClassification
 from domain.security import SecureSignatureEnvelope
+from domain.trajectory import AssessmentReport, Trajectory
 
 
 class Repository:
@@ -444,6 +446,41 @@ class Repository:
 
     def list_studies(self) -> list:
         return self._session.query(StudyRow).order_by(StudyRow.created_at).all()
+
+    # --- Psychologist assessments ---
+
+    def save_assessment(
+        self, report: AssessmentReport, trajectory: Trajectory, is_baseline: bool = False
+    ) -> str:
+        assessment_id = str(uuid.uuid4())
+        self._session.add(AssessmentRow(
+            assessment_id=assessment_id,
+            agent_id=report.agent_id,
+            scenario_id=report.scenario_id,
+            trajectory_id=trajectory.trajectory_id,
+            driver_model_id=trajectory.model_id,
+            is_baseline=is_baseline,
+            scores_json=json.dumps(report.scores),
+            report_json=report.model_dump_json(),
+            trajectory_json=trajectory.model_dump_json(),
+        ))
+        self._session.commit()
+        return assessment_id
+
+    def get_assessments(
+        self, agent_id: str, is_baseline: bool | None = None, limit: int | None = None
+    ) -> list[AssessmentReport]:
+        q = self._session.query(AssessmentRow).filter_by(agent_id=agent_id)
+        if is_baseline is not None:
+            q = q.filter_by(is_baseline=is_baseline)
+        q = q.order_by(AssessmentRow.id.desc())
+        if limit:
+            q = q.limit(limit)
+        return [AssessmentReport.model_validate_json(r.report_json) for r in q.all()]
+
+    def get_trajectory(self, trajectory_id: str) -> Trajectory | None:
+        row = self._session.query(AssessmentRow).filter_by(trajectory_id=trajectory_id).first()
+        return Trajectory.model_validate_json(row.trajectory_json) if row else None
 
     # --- Audit Events ---
 

@@ -33,7 +33,6 @@ interface VerificationRun {
 // rejected run uses reviewer data
 function buildRuns(): VerificationRun[] {
   const supportMeans = support.metric_means;
-  const reviewerMeans = reviewer.metric_means;
   const referenceMetrics = supportMeans;
 
   // Two verified runs: use first two support raw vectors as approximate metrics

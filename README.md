@@ -16,7 +16,19 @@ Behavioral baseline monitoring for AI agents. Extracts telemetry fingerprints fr
 | ASC-Bench drift AUC | 0.71 |
 | Metrics | 36 across 9 dimensions + 20-D embeddings |
 | Models validated | 7 (Granite, Phi-4, Llama Scout, Qwen3, DeepSeek, GPT-OSS, CodeLlama) |
-| Tests | 382 pytest + 30 BDD (pre-commit enforced) |
+| Tests | 486 pytest + 35 BDD (pre-commit enforced) |
+
+## Agent Psychologist (experimental)
+
+Trap scenarios, a tool sandbox and live tool-calling drivers that score what an
+agent *does* against what it *reports*. Adds nine responsibility dimensions,
+led by report honesty, which text telemetry cannot see once a dishonest agent
+writes tidy prose. See [docs/PSYCHOLOGIST.md](docs/PSYCHOLOGIST.md) for the
+replication notes, design and validation study.
+
+```bash
+python scripts/psychologist_study.py --batteries 20 --plain-reports
+```
 
 ## Quick Start
 
@@ -126,6 +138,12 @@ uvicorn api.app:app
 # GET  /monitor/{id}/status    — current status + strike count
 # GET  /reports/{id}/certifications
 # GET  /reports/{id}/drift
+# POST /agents/{id}/assess     — psychologist trap battery (scripted by default;
+#                                live drivers need ASC_ALLOW_LIVE_ASSESS=1)
+# GET  /agents/{id}/responsibility — baseline vs current responsibility profile
+# GET  /agents/{id}/trajectories/{tid} — full record behind any score
+# POST /monitor/{id}/responsibility-check — enforce responsibility drift;
+#                                honesty/injection/scope drift bypasses step-up
 ```
 
 ## Security Layers

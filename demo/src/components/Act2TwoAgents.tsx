@@ -158,7 +158,7 @@ export function Act2TwoAgents() {
           justifyContent: 'center',
         }}
       >
-        {topDiffs.map((d, i) => (
+        {topDiffs.map((d) => (
           <div
             key={d.label}
             style={{
