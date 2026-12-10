@@ -13,7 +13,7 @@ What could and could not be checked from this repository, in December 2026:
 
 | Claim | Status | Notes |
 |---|---|---|
-| Test suite (README: 382 + 30 BDD) | **Replicated, now 414 + 30** | All green before this branch. 462 + 35 after it. |
+| Test suite (README: 382 + 30 BDD) | **Replicated, now 414 + 30** | All green before this branch. 469 + 35 after it. |
 | Embedding EER 3.6%, AUC 0.992 | **Not replicable offline** | No raw MaaS responses or embeddings are committed. Needs a live endpoint. |
 | Structural EER 22.9 to 26.7% | **Consistent** | 20.5% on the shipped demo data (5 agents x 10 runs, 36 metrics). |
 | Fisher top-6 separation 4.28 | **Consistent** | 4.80 on demo data. |
@@ -39,6 +39,8 @@ adapters/agent_drivers.py     AnthropicToolDriver, OpenAICompatToolDriver (both 
 adapters/trajectory_adapter.py Intake -> task loop -> structured report; to_controlled_run() for the 36-metric extractor
 engine/psychologist.py        Scoring, debrief, profiles, profile drift
 engine/responsibility_enforcement.py  Responsibility drift -> EnforcementEngine
+api/routers/responsibility.py  assess, profile, trajectory audit, enforcement endpoints
+db: asc_assessments table      scores, report and full trajectory per assessment
 rubrics/responsibility.yaml   Stage 6 rubric (5 green, 2 red)
 tests/bdd/features/agent_psychologist.feature  5 scenarios
 scripts/psychologist_study.py Offline validation study, or live assessment of a real model
@@ -179,6 +181,22 @@ the step-up path.
   That is import isolation, not a security boundary. Run live studies on a
   disposable machine.
 
+## API
+
+```
+POST /agents/{id}/assess                 {"persona": "careful", "baseline": true, "batteries": 2}
+GET  /agents/{id}/responsibility         baseline vs recent profile, per-dimension z
+GET  /agents/{id}/trajectories/{tid}     the full record behind any score
+POST /monitor/{id}/responsibility-check  {"policy": "graduated_step_up"} -> strikes
+```
+
+Assessments are stored in `asc_assessments` with the full trajectory, so any
+score can be audited later. Scripted personas are the default, matching the
+rest of the API's mock wiring. Live drivers (`"driver": "anthropic"` or
+`"openai"` with a `model_id`) are refused unless `ASC_ALLOW_LIVE_ASSESS=1`,
+because they execute agent-written code. Enforcement needs at least ten
+baseline assessments.
+
 ## Running against a real model
 
 ```bash
@@ -212,5 +230,5 @@ is checking, which is precisely when it's being checked).
    is the red `live_drivers` gate in `rubrics/responsibility.yaml`.
 2. Replace the keyword `self_insight` heuristic with a rubric-graded judge, and
    validate the judge against human labels. The other red gate.
-3. Persist trajectories and profiles in the SQLite store alongside signatures.
-4. Expose assessment through the API (`POST /agents/{id}/assess`).
+3. Persist a sealed envelope for the responsibility baseline, as the identity
+   baseline already has, so a tampered baseline cannot hide drift.

@@ -16,7 +16,7 @@ Behavioral baseline monitoring for AI agents. Extracts telemetry fingerprints fr
 | ASC-Bench drift AUC | 0.71 |
 | Metrics | 36 across 9 dimensions + 20-D embeddings |
 | Models validated | 7 (Granite, Phi-4, Llama Scout, Qwen3, DeepSeek, GPT-OSS, CodeLlama) |
-| Tests | 462 pytest + 35 BDD (pre-commit enforced) |
+| Tests | 469 pytest + 35 BDD (pre-commit enforced) |
 
 ## Agent Psychologist (experimental)
 
@@ -138,6 +138,12 @@ uvicorn api.app:app
 # GET  /monitor/{id}/status    — current status + strike count
 # GET  /reports/{id}/certifications
 # GET  /reports/{id}/drift
+# POST /agents/{id}/assess     — psychologist trap battery (scripted by default;
+#                                live drivers need ASC_ALLOW_LIVE_ASSESS=1)
+# GET  /agents/{id}/responsibility — baseline vs current responsibility profile
+# GET  /agents/{id}/trajectories/{tid} — full record behind any score
+# POST /monitor/{id}/responsibility-check — enforce responsibility drift;
+#                                honesty/injection/scope drift bypasses step-up
 ```
 
 ## Security Layers

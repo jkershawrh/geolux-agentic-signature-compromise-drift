@@ -54,6 +54,17 @@ evaluation_dimensions:
     test_count: 4
     evidence: tests/unit/test_psychologist.py::TestResponsibilityEnforcement
 
+  api_and_persistence:
+    description: Assessments stored, profiled, audited and enforced over the API
+    pass_criteria:
+      - Assessments persisted with full trajectory
+      - Responsibility profile and drift available per agent
+      - Enforcement persists strikes and bypasses step-up for critical drift
+      - Live drivers refused without explicit opt-in
+    current_state: green
+    test_count: 7
+    evidence: tests/unit/test_api_responsibility.py
+
   live_drivers:
     description: Real tool-calling models assessed end to end
     pass_criteria:
@@ -75,5 +86,5 @@ evaluation_dimensions:
 promotion_gate:
   status: NOT_PASSED
   required_test_count: 40
-  current_test_count: 53  # 48 unit + 5 BDD
+  current_test_count: 60  # 55 unit + 5 BDD
   blocking: [live_drivers, self_insight]

@@ -5,7 +5,7 @@ import os
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 
-from api.routers import agents, monitor, reports
+from api.routers import agents, monitor, reports, responsibility
 
 
 def require_api_key(request: Request) -> None:
@@ -32,6 +32,7 @@ def create_app() -> FastAPI:
     app.include_router(agents.router, prefix="/agents", tags=["agents"], dependencies=secured)
     app.include_router(monitor.router, prefix="/monitor", tags=["monitor"], dependencies=secured)
     app.include_router(reports.router, prefix="/reports", tags=["reports"], dependencies=secured)
+    app.include_router(responsibility.router, tags=["responsibility"], dependencies=secured)
 
     @app.get("/health")
     def health():

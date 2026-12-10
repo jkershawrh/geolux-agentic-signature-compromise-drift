@@ -236,3 +236,23 @@ class StudyRow(Base):
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AssessmentRow(Base):
+    """One psychologist assessment: scores, findings and the full trajectory for audit."""
+
+    __tablename__ = "asc_assessments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    assessment_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
+    agent_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    scenario_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    trajectory_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    driver_model_id: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    is_baseline: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    scores_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    report_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    trajectory_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    __table_args__ = (Index("ix_asc_assessments_agent_baseline", "agent_id", "is_baseline"),)
