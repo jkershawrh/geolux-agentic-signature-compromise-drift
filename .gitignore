@@ -27,3 +27,6 @@ htmlcov/
 .DS_Store
 
 .env
+
+# also ignore a .venv symlink
+.venv
