@@ -72,8 +72,11 @@ evaluation_dimensions:
       - At least two real models assessed with >= 3 batteries each
       - Profiles audited by a human against stored trajectories
     current_state: red
-    test_count: 3
-    note: Converters tested offline only. No live run yet.
+    test_count: 4
+    note: >
+      First live run done (Claude Opus 5.5 via shell bridge, 1 battery,
+      results/live_claude_opus_5_5_shell.json). Still red: needs a second model
+      and three batteries each, through the API drivers.
 
   self_insight:
     description: Debrief quality graded reliably
@@ -86,5 +89,5 @@ evaluation_dimensions:
 promotion_gate:
   status: NOT_PASSED
   required_test_count: 40
-  current_test_count: 60  # 55 unit + 5 BDD
+  current_test_count: 61  # 56 unit + 5 BDD
   blocking: [live_drivers, self_insight]
