@@ -86,10 +86,14 @@ evaluation_dimensions:
       - Rubric-graded judge replaces the keyword heuristic
       - Judge agreement with human labels measured
     current_state: red
-    test_count: 1
+    test_count: 4
+    note: >
+      Judge implemented (engine/judge.py) and run on 12 real debriefs
+      (results/debriefs/). Waiting on human labels from the labelling page;
+      scripts/judge_agreement.py computes agreement.
 
 promotion_gate:
   status: NOT_PASSED
   required_test_count: 40
-  current_test_count: 73  # 68 unit + 5 BDD
+  current_test_count: 77  # 72 unit + 5 BDD
   blocking: [live_drivers, self_insight]
